@@ -103,7 +103,14 @@
                 @foreach (var product in Filtered)
                 {
                     <article class="card">
-                        <div class="visual" style="background:@product.Gradient" aria-hidden="true">@product.Initials</div>
+                        @if (!string.IsNullOrEmpty(product.ImageUrl))
+                        {
+                            <img class="product-photo" src="@product.ImageUrl" alt="@product.Name" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="visual" style="background:@product.Gradient" aria-hidden="true">@product.Initials</div>
+                        }
                         <div class="card-body">
                             <p class="card-category">@product.Category</p>
                             <h3>@product.Name</h3>
@@ -139,6 +146,7 @@
                     </select>
                 </label>
                 <label>Description <input @bind="editing.Description" /></label>
+                <label>Photo URL <input type="url" placeholder="https://…" @bind="editing.ImageUrl" /></label>
                 <label>Price (kr.) <input type="number" min="0" step="1" required @bind="editing.Price" /></label>
                 <label>Stock <input type="number" min="0" step="1" required @bind="editing.Stock" /></label>
                 <div class="form-actions">
@@ -333,6 +341,7 @@
         Description = product.Description,
         Price = product.Price,
         Stock = product.Stock,
+        ImageUrl = product.ImageUrl,
         Gradient = product.Gradient,
     };
 

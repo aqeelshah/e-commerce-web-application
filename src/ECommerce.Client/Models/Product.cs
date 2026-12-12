@@ -8,6 +8,7 @@ public class Product
     public string Description { get; set; } = string.Empty;
     public decimal Price { get; set; }
     public int Stock { get; set; }
+    public string ImageUrl { get; set; } = string.Empty;
     public string Gradient { get; set; } = "linear-gradient(135deg,#2563eb,#7c3aed)";
 
     public string Initials =>

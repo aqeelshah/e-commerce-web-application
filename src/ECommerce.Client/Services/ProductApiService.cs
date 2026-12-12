@@ -94,18 +94,19 @@ public class ProductApiService
         Description = p.Description,
         Price = p.Price,
         Stock = p.Stock,
+        ImageUrl = p.ImageUrl,
         Gradient = p.Gradient,
     };
 
     private static List<Product> Seed() => new()
     {
-        new() { Id = 1, Name = "Aurora Wireless Headphones", Category = "Electronics", Description = "Noise cancelling, 40-hour battery, Bluetooth 5.3.", Price = 899m, Stock = 24, Gradient = "linear-gradient(135deg,#2563eb,#06b6d4)" },
-        new() { Id = 2, Name = "Nordic Ceramic Dinner Set", Category = "Home", Description = "16-piece stoneware set in soft matte glaze.", Price = 549m, Stock = 40, Gradient = "linear-gradient(135deg,#f59e0b,#ef4444)" },
-        new() { Id = 3, Name = "Trail Running Shoes", Category = "Fitness", Description = "Lightweight grip sole for Danish forest trails.", Price = 749m, Stock = 18, Gradient = "linear-gradient(135deg,#16a34a,#84cc16)" },
-        new() { Id = 4, Name = "Merino Wool Sweater", Category = "Fashion", Description = "Warm, breathable and machine washable.", Price = 649m, Stock = 32, Gradient = "linear-gradient(135deg,#7c3aed,#ec4899)" },
-        new() { Id = 5, Name = "Smart Desk Lamp", Category = "Home", Description = "Dimmable warm-to-cool light with USB-C charging.", Price = 349m, Stock = 55, Gradient = "linear-gradient(135deg,#f97316,#facc15)" },
-        new() { Id = 6, Name = "Pulse Fitness Watch", Category = "Electronics", Description = "Heart-rate, sleep and GPS tracking with 14-day battery.", Price = 1299m, Stock = 12, Gradient = "linear-gradient(135deg,#0f172a,#2563eb)" },
-        new() { Id = 7, Name = "Canvas Everyday Backpack", Category = "Fashion", Description = "Water-resistant 20L backpack with laptop sleeve.", Price = 499m, Stock = 27, Gradient = "linear-gradient(135deg,#0d9488,#22c55e)" },
-        new() { Id = 8, Name = "Pro Yoga Mat", Category = "Fitness", Description = "6mm non-slip mat with alignment lines.", Price = 299m, Stock = 60, Gradient = "linear-gradient(135deg,#db2777,#f59e0b)" },
+        new() { Id = 1, Name = "Aurora Wireless Headphones", Category = "Electronics", Description = "Noise cancelling, 40-hour battery, Bluetooth 5.3.", Price = 899m, Stock = 24, ImageUrl = "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80", Gradient = "linear-gradient(135deg,#2563eb,#06b6d4)" },
+        new() { Id = 2, Name = "Nordic Ceramic Dinner Set", Category = "Home", Description = "16-piece stoneware set in soft matte glaze.", Price = 549m, Stock = 40, ImageUrl = "https://images.unsplash.com/photo-1603199506016-b9a594b593c0?auto=format&fit=crop&w=800&q=80", Gradient = "linear-gradient(135deg,#f59e0b,#ef4444)" },
+        new() { Id = 3, Name = "Trail Running Shoes", Category = "Fitness", Description = "Lightweight grip sole for Danish forest trails.", Price = 749m, Stock = 18, ImageUrl = "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80", Gradient = "linear-gradient(135deg,#16a34a,#84cc16)" },
+        new() { Id = 4, Name = "Merino Wool Sweater", Category = "Fashion", Description = "Warm, breathable and machine washable.", Price = 649m, Stock = 32, ImageUrl = "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?auto=format&fit=crop&w=800&q=80", Gradient = "linear-gradient(135deg,#7c3aed,#ec4899)" },
+        new() { Id = 5, Name = "Smart Desk Lamp", Category = "Home", Description = "Dimmable warm-to-cool light with USB-C charging.", Price = 349m, Stock = 55, ImageUrl = "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=800&q=80", Gradient = "linear-gradient(135deg,#f97316,#facc15)" },
+        new() { Id = 6, Name = "Pulse Fitness Watch", Category = "Electronics", Description = "Heart-rate, sleep and GPS tracking with 14-day battery.", Price = 1299m, Stock = 12, ImageUrl = "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?auto=format&fit=crop&w=800&q=80", Gradient = "linear-gradient(135deg,#0f172a,#2563eb)" },
+        new() { Id = 7, Name = "Canvas Everyday Backpack", Category = "Fashion", Description = "Water-resistant 20L backpack with laptop sleeve.", Price = 499m, Stock = 27, ImageUrl = "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80", Gradient = "linear-gradient(135deg,#0d9488,#22c55e)" },
+        new() { Id = 8, Name = "Pro Yoga Mat", Category = "Fitness", Description = "6mm non-slip mat with alignment lines.", Price = 299m, Stock = 60, ImageUrl = "https://images.unsplash.com/photo-1601925260368-ae2f83cf8b7f?auto=format&fit=crop&w=800&q=80", Gradient = "linear-gradient(135deg,#db2777,#f59e0b)" },
     };
 }
