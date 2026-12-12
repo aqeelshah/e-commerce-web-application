@@ -3,6 +3,8 @@
 A full-stack e-commerce platform built with **Blazor WebAssembly** and **ASP.NET Core Web API**
 by Muhammad Raza Aqeel.
 
+**Live demo:** https://aqeelshah.github.io/e-commerce-web-application/
+
 Live site: https://aqeelshah.github.io/e-commerce-web-application/
 
 ## Features
