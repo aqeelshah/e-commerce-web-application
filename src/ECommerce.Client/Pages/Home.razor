@@ -1,0 +1,373 @@
+@page "/"
+@inject ProductApiService Api
+@inject AuthService Auth
+@inject CartService Cart
+@implements IDisposable
+
+<PageTitle>E-Commerce Web Application</PageTitle>
+
+<header class="topbar">
+    <a class="brand" href=""><span class="brand-mark">EC</span><span>E-Commerce</span></a>
+    <label class="search">
+        <span class="sr-only">Search products</span>
+        <input type="search" placeholder="Search products…" @bind="search" @bind:event="oninput" />
+    </label>
+    <nav aria-label="Main">
+        <a href="#catalog">Catalog</a>
+        @if (Auth.IsAdmin)
+        {
+            <a href="#admin">Admin Dashboard</a>
+        }
+        @if (Auth.CurrentUser is null)
+        {
+            <button type="button" class="btn dark" @onclick="() => showLogin = true">Sign in</button>
+        }
+        else
+        {
+            <span class="user-chip">@Auth.CurrentUser.Name@(Auth.IsAdmin ? " (admin)" : "")</span>
+            <button type="button" class="btn ghost" @onclick="Auth.Logout">Sign out</button>
+        }
+        <button type="button" class="btn dark" @onclick="() => cartOpen = true" aria-label="Open cart">
+            Cart @if (Cart.Count > 0) { <span class="badge">@Cart.Count</span> }
+        </button>
+    </nav>
+</header>
+
+<main>
+    <section class="hero">
+        <div>
+            <p class="eyebrow">Blazor WebAssembly + .NET Core Web API</p>
+            <h1>Shop smarter,<br />built with .NET.</h1>
+            <p class="hero-text">
+                A full-stack e-commerce platform with user authentication, a product catalog,
+                a complete Admin Dashboard and RESTful API integration — responsive and
+                accessible (WCAG) UI components throughout.
+            </p>
+            <div class="hero-actions">
+                <a class="btn amber" href="#catalog">Browse products</a>
+                @if (Auth.CurrentUser is null)
+                {
+                    <button type="button" class="btn outline" @onclick="() => showLogin = true">Sign in as admin</button>
+                }
+            </div>
+            <p class="demo-note">
+                Demo accounts — admin: admin@shop.dk / admin123 · customer: user@shop.dk / user123
+                @(Api.UsingLiveApi ? " · Connected to live API" : " · Demo data store (set ApiBaseUrl for the real API)")
+            </p>
+        </div>
+        <div class="hero-card" aria-label="Platform features">
+            <div><strong>Authentication</strong><span>Customer and admin roles</span></div>
+            <div><strong>Admin Dashboard</strong><span>Add / edit / delete products</span></div>
+            <div><strong>RESTful APIs</strong><span>ASP.NET Core Web API backend</span></div>
+            <div><strong>Accessible UI</strong><span>Responsive, WCAG-minded components</span></div>
+        </div>
+    </section>
+
+    @if (orderPlaced)
+    {
+        <p class="success" role="status">Thank you! Your demo order has been placed successfully.</p>
+    }
+    @if (!string.IsNullOrEmpty(statusMessage))
+    {
+        <p class="success" role="status">@statusMessage</p>
+    }
+
+    <section id="catalog" class="section">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">Product catalog</p>
+                <h2>Featured products</h2>
+            </div>
+            <p>@Filtered.Count() product(s)</p>
+        </div>
+
+        <nav class="categories" aria-label="Product categories">
+            @foreach (var item in Categories)
+            {
+                <button type="button" class="@(category == item ? "active" : "")"
+                        @onclick="() => category = item">@item</button>
+            }
+        </nav>
+
+        @if (loading)
+        {
+            <p class="empty">Loading products from the API…</p>
+        }
+        else if (!Filtered.Any())
+        {
+            <p class="empty">No products match your search.</p>
+        }
+        else
+        {
+            <div class="grid">
+                @foreach (var product in Filtered)
+                {
+                    <article class="card">
+                        <div class="visual" style="background:@product.Gradient" aria-hidden="true">@product.Initials</div>
+                        <div class="card-body">
+                            <p class="card-category">@product.Category</p>
+                            <h3>@product.Name</h3>
+                            <p class="description">@product.Description</p>
+                            <p class="stock">@(product.Stock > 0 ? $"{product.Stock} in stock" : "Out of stock")</p>
+                            <div class="price-row">
+                                <strong>@FormatPrice(product.Price)</strong>
+                                <button type="button" class="btn primary" disabled="@(product.Stock == 0)"
+                                        @onclick="() => AddToCart(product)">Add to cart</button>
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+
+    @if (Auth.IsAdmin)
+    {
+        <section id="admin" class="section admin">
+            <p class="eyebrow">Admin Dashboard</p>
+            <h2>Manage products</h2>
+
+            <form class="admin-form" @onsubmit="SaveProduct" @onsubmit:preventDefault>
+                <h3>@(editing.Id == 0 ? "Add product" : $"Edit product #{editing.Id}")</h3>
+                <label>Name <input required @bind="editing.Name" /></label>
+                <label>Category
+                    <select @bind="editing.Category">
+                        <option>Electronics</option>
+                        <option>Home</option>
+                        <option>Fashion</option>
+                        <option>Fitness</option>
+                    </select>
+                </label>
+                <label>Description <input @bind="editing.Description" /></label>
+                <label>Price (kr.) <input type="number" min="0" step="1" required @bind="editing.Price" /></label>
+                <label>Stock <input type="number" min="0" step="1" required @bind="editing.Stock" /></label>
+                <div class="form-actions">
+                    <button type="submit" class="btn primary">@(editing.Id == 0 ? "Add product" : "Save changes")</button>
+                    @if (editing.Id != 0)
+                    {
+                        <button type="button" class="btn ghost" @onclick="ResetForm">Cancel edit</button>
+                    }
+                </div>
+            </form>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Id</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var product in products)
+                        {
+                            <tr>
+                                <td>@product.Id</td>
+                                <td>@product.Name</td>
+                                <td>@product.Category</td>
+                                <td>@FormatPrice(product.Price)</td>
+                                <td>@product.Stock</td>
+                                <td class="row-actions">
+                                    <button type="button" class="btn small" @onclick="() => EditProduct(product)">Edit</button>
+                                    <button type="button" class="btn small danger" @onclick="() => DeleteProduct(product)">Delete</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="section admin-teaser">
+            <p class="eyebrow">Admin Dashboard</p>
+            <h2>Sign in as admin to manage the catalog</h2>
+            <p class="lead">Administrators can add, edit and delete products. Try the demo admin account above.</p>
+            <button type="button" class="btn primary" @onclick="() => showLogin = true">Sign in</button>
+        </section>
+    }
+</main>
+
+<footer>
+    <strong>E-Commerce Web Application</strong>
+    <span>Blazor WebAssembly + ASP.NET Core Web API · Built by Muhammad Raza Aqeel</span>
+</footer>
+
+@if (showLogin)
+{
+    <div class="overlay" @onclick="() => showLogin = false"></div>
+    <section class="modal" role="dialog" aria-modal="true" aria-label="Sign in">
+        <div class="modal-head">
+            <h2>Sign in</h2>
+            <button type="button" class="close" @onclick="() => showLogin = false" aria-label="Close">×</button>
+        </div>
+        <form @onsubmit="Login" @onsubmit:preventDefault>
+            <label>Email <input type="email" required @bind="loginEmail" autocomplete="username" /></label>
+            <label>Password <input type="password" required @bind="loginPassword" autocomplete="current-password" /></label>
+            @if (!string.IsNullOrEmpty(loginError))
+            {
+                <p class="error" role="alert">@loginError</p>
+            }
+            <button type="submit" class="btn primary wide">Sign in</button>
+            <p class="demo-note">Demo: admin@shop.dk / admin123 or user@shop.dk / user123</p>
+        </form>
+    </section>
+}
+
+@if (cartOpen)
+{
+    <div class="overlay" @onclick="() => cartOpen = false"></div>
+    <aside class="cart-panel" aria-label="Shopping cart">
+        <div class="modal-head">
+            <h2>Your cart</h2>
+            <button type="button" class="close" @onclick="() => cartOpen = false" aria-label="Close cart">×</button>
+        </div>
+        @if (Cart.Items.Count == 0)
+        {
+            <p class="empty">Your cart is empty.</p>
+        }
+        else
+        {
+            @foreach (var item in Cart.Items)
+            {
+                <article class="cart-item">
+                    <div class="cart-thumb" style="background:@item.Product.Gradient" aria-hidden="true">@item.Product.Initials</div>
+                    <div>
+                        <strong>@item.Product.Name</strong>
+                        <span>@FormatPrice(item.Product.Price)</span>
+                        <div class="quantity">
+                            <button type="button" @onclick="() => Cart.ChangeQuantity(item.Product.Id, -1)" aria-label="Decrease quantity">−</button>
+                            <span>@item.Quantity</span>
+                            <button type="button" @onclick="() => Cart.ChangeQuantity(item.Product.Id, 1)" aria-label="Increase quantity">+</button>
+                            <button type="button" class="remove" @onclick="() => Cart.Remove(item.Product.Id)">Remove</button>
+                        </div>
+                    </div>
+                    <strong>@FormatPrice(item.Product.Price * item.Quantity)</strong>
+                </article>
+            }
+            <dl class="totals">
+                <div><dt>Subtotal</dt><dd>@FormatPrice(Cart.Subtotal)</dd></div>
+                <div><dt>Shipping</dt><dd>@(Cart.Shipping == 0 ? "Free" : FormatPrice(Cart.Shipping))</dd></div>
+                <div class="grand"><dt>Total</dt><dd>@FormatPrice(Cart.Total)</dd></div>
+            </dl>
+            <button type="button" class="btn primary wide" @onclick="Checkout">Checkout</button>
+            <p class="demo-note">Demo checkout — no real payment is taken.</p>
+        }
+    </aside>
+}
+
+@code {
+    private List<Product> products = new();
+    private Product editing = new() { Category = "Electronics" };
+    private string search = string.Empty;
+    private string category = "All";
+    private bool loading = true;
+    private bool cartOpen;
+    private bool showLogin;
+    private bool orderPlaced;
+    private string loginEmail = string.Empty;
+    private string loginPassword = string.Empty;
+    private string? loginError;
+    private string? statusMessage;
+
+    private string[] Categories => new[] { "All" }
+        .Concat(products.Select(p => p.Category).Distinct().OrderBy(c => c)).ToArray();
+
+    private IEnumerable<Product> Filtered => products.Where(p =>
+        (category == "All" || p.Category == category) &&
+        (string.IsNullOrWhiteSpace(search) ||
+         p.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+         p.Category.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+         p.Description.Contains(search, StringComparison.OrdinalIgnoreCase)));
+
+    protected override async Task OnInitializedAsync()
+    {
+        Auth.Changed += Refresh;
+        Cart.Changed += Refresh;
+        await Reload();
+    }
+
+    private async Task Reload()
+    {
+        loading = true;
+        products = await Api.GetProductsAsync();
+        loading = false;
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    private void AddToCart(Product product)
+    {
+        orderPlaced = false;
+        Cart.Add(product);
+        cartOpen = true;
+    }
+
+    private void Checkout()
+    {
+        Cart.Clear();
+        cartOpen = false;
+        orderPlaced = true;
+    }
+
+    private void Login()
+    {
+        if (Auth.Login(loginEmail, loginPassword))
+        {
+            showLogin = false;
+            loginError = null;
+            loginPassword = string.Empty;
+            statusMessage = Auth.IsAdmin
+                ? "Welcome, admin. The Admin Dashboard is available below."
+                : "Welcome back. Happy shopping!";
+        }
+        else
+        {
+            loginError = "Invalid email or password. Try a demo account below.";
+        }
+    }
+
+    private void EditProduct(Product product) => editing = new Product
+    {
+        Id = product.Id,
+        Name = product.Name,
+        Category = product.Category,
+        Description = product.Description,
+        Price = product.Price,
+        Stock = product.Stock,
+        Gradient = product.Gradient,
+    };
+
+    private void ResetForm() => editing = new Product { Category = "Electronics" };
+
+    private async Task SaveProduct()
+    {
+        if (editing.Id == 0)
+        {
+            await Api.CreateProductAsync(editing);
+            statusMessage = $"Product '{editing.Name}' added.";
+        }
+        else
+        {
+            await Api.UpdateProductAsync(editing);
+            statusMessage = $"Product '{editing.Name}' updated.";
+        }
+        ResetForm();
+        await Reload();
+    }
+
+    private async Task DeleteProduct(Product product)
+    {
+        await Api.DeleteProductAsync(product.Id);
+        Cart.Remove(product.Id);
+        statusMessage = $"Product '{product.Name}' deleted.";
+        if (editing.Id == product.Id) ResetForm();
+        await Reload();
+    }
+
+    private static string FormatPrice(decimal value) => $"{value:N0} kr.";
+
+    public void Dispose()
+    {
+        Auth.Changed -= Refresh;
+        Cart.Changed -= Refresh;
+    }
+}
